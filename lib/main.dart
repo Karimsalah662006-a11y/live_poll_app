@@ -16,11 +16,9 @@ Future<void> main() async {
   runApp(const LivePollApp());
 }
 
-/// Root widget configuring Material 3 themes and the Echomeet Squad poll feed.
 class LivePollApp extends StatelessWidget {
   const LivePollApp({super.key, this.pollBloc});
 
-  /// Optional [PollBloc] override for widget testing.
   final PollBloc? pollBloc;
 
   @override
