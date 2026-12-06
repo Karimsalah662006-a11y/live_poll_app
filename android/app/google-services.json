@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "102489934547",
+    "project_id": "live-poll-app-84c7f",
+    "storage_bucket": "live-poll-app-84c7f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:102489934547:android:a086a83927eefc7a6ee226",
+        "android_client_info": {
+          "package_name": "com.example.flutter_clean_starter"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDucuXhOdZfpchY8eEh1esHu7KPCaGouD8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
