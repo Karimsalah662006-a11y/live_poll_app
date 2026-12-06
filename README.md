@@ -67,6 +67,7 @@ lib/
 - [الخطوة 03: تهيئة عميل الشبكة وحاوية حقن الاعتماديات](#الخطوة-03-تهيئة-عميل-الشبكة-وحاوية-حقن-الاعتماديات)
 - [الخطوة 04: إعداد ثيم Material 3 وأداة التجاوب مع الشاشات ونقطة البداية](#الخطوة-04-إعداد-ثيم-material-3-وأداة-التجاوب-مع-الشاشات-ونقطة-البداية)
 - [الخطوة 05: إعداد مسارات التكامل المستمر التدريجية واختبارات التجاوب](#الخطوة-05-إعداد-مسارات-التكامل-المستمر-التدريجية-واختبارات-التجاوب)
+- [الخطوة 06: بناء واجهات التصويت وإعادة هيكلة ميزة الاستطلاع وفق Clean Architecture](#الخطوة-06-بناء-واجهات-التصويت-وإعادة-هيكلة-ميزة-الاستطلاع-وفق-clean-architecture)
 
 ---
 
@@ -279,6 +280,43 @@ flutter test
   - التأكد من تطابق `.github/workflows/ci.yml` حرفياً مع `docs/workflows/level1_lint.yml`.
   - مراجعة وجود الملفات الأربعة كاملة داخل `docs/workflows/`.
   - التأكد من نجاح جميع الاختبارات في `test/widget_test.dart` و `test/core/responsive_test.dart` دون أخطاء.
+
+---
+
+## الخطوة 06: بناء واجهات التصويت وإعادة هيكلة ميزة الاستطلاع وفق Clean Architecture
+
+### بطاقة المهمة الجماعية (Team Task Card)
+- **الدور المسؤول:** `Feature Developer & UI Engineer`
+- **الفرع المقترح (محاكاة الفريق):** `feat/step-06-poll-ui-and-refactor`
+- **ربط التذكرة (محاكاة الفريق):** `Issue #6` → `PR #6 (Closes #6)`
+- **رسالة الـ Commit المطابقة:** `feat(step-06): implement squad poll UI and refactor clean architecture`
+- **نقطة التسليم للفريق (Team Handoff):** تم بناء شاشات التصويت الكاملة (`EchomeetSquadPage` و `CreateVotePage` و `CardOverviewPage`) وربطها بحاوية `GetIt` و `PollBloc` و `Cloud Firestore` مع تغطية الحالات الأربعة الإلزامية والتجاوب الكامل عبر `ResponsiveLayout`.
+
+### الهدف
+تطوير واجهة المستخدم الكاملة لميزة التصويت المباشر (`Live Poll`) وإعادة هيكلة الشيفرة الحالية لتتوافق بصرامة مع قواعد `GEMINI.md`:
+1. تحديث طبقة `Domain` لتكون `Pure Dart 100%` مع اعتماد `Equatable` على الكيانات (`Poll`, `PollOption`, `PollReply`) وتنفيذ عقود `UseCase` و `StreamUseCase` (`WatchPolls`, `SubmitVote`, `CreatePoll`, `AddPollReply`, `DeletePoll`).
+2. إصلاح معالجة أخطاء البث الحي في `PollRepositoryImpl` عبر `StreamTransformer` بدلاً من `.handleError`، وإزالة الحقول غير المستخدمة في `PollRemoteDataSourceImpl` ودعم التصويت المتعدد والردود وإنشاء الاستطلاعات.
+3. تحويل إدارة الحالة إلى `PollBloc` (`PollEvent` + `PollState`) وتمرير حالات الاستخدام عبر `GetIt` في `lib/core/di/injection_container.dart`، وربط `lib/main.dart` بـ `di.init()` و `AppTheme`.
+4. بناء الشاشات والودجات المشتركة (`EchomeetSquadPage`, `CreateVotePage`, `CardOverviewPage`, `PollFeedCard`, `PollOptionTile`, `PollResultsSection`, `PollFeedShimmer`, `PollFeedErrorView`, `PollFeedEmptyView`).
+
+### الملفات المُنشأة / المُعدّلة
+- **`lib/features/poll/domain/`** *(تعديل وإعادة هيكلة)*: `poll.dart`, `poll_option.dart`, `poll_reply.dart`, `poll_repository.dart`, `watch_polls.dart`, `submit_vote.dart`, `create_poll.dart`, `add_poll_reply.dart`, `delete_poll.dart`.
+- **`lib/features/poll/data/`** *(تعديل)*: `poll_model.dart`, `poll_option_model.dart`, `poll_reply_model.dart`, `poll_remote_data_source.dart`, `poll_repository_impl.dart`.
+- **`lib/features/poll/presentation/`** *(جديد ومُعاد هيكلته)*: `bloc/poll_bloc.dart`, `bloc/poll_event.dart`, `bloc/poll_state.dart`, `pages/echomeet_squad_page.dart`, `pages/create_vote_page.dart`, `pages/card_overview_page.dart`, `widgets/poll_feed_card.dart`, `widgets/poll_option_tile.dart`, `widgets/poll_results_section.dart`, `widgets/squad_feed_states.dart`.
+- **`lib/core/di/injection_container.dart`**, **`lib/core/theme/app_theme.dart`**, **`lib/main.dart`** *(تعديل)*: تسجيل خدمات `Firestore` وميزة `Poll` وتفعيل `AppTheme`.
+- **`test/`** *(تعديل وإضافة)*: تحديث `test/widget_test.dart` و `test/core/responsive_test.dart` وإضافة اختبارات `PollModel` و `PollRepositoryImpl` و `PollBloc` وواجهات التصويت.
+
+### السبب المعماري
+- **عزل `Presentation` عن `Repository`:** استدعاء حالات الاستخدام (`UseCases`) داخل `PollBloc` يمنع تسرب تفاصيل طبقة البيانات إلى العرض ويجعل اختبار المنطق أسهل عبر `bloc_test` و `mocktail`.
+- **إصلاح `StreamTransformer`:** الدالة `Stream.handleError` في `Dart` لا تحقن قيمة `Left(Failure)` في مجرى البيانات، بينما يحول `StreamTransformer.fromHandlers` أي استثناء من `Firestore` إلى `Left(ServerFailure)` مضمون الوصول إلى الـ `BLoC`.
+- **مكونات واجهة قابلة لإعادة الاستخدام:** مشاركة `PollOptionTile` و `PollResultsSection` بين شاشة العرض الرئيسي وشاشة `Card overview` يلغي التكرار ويحافظ على اتساق التصميم.
+
+### أمر التحقق وقائمة فحص المراجع (Verification & Reviewer Checklist)
+```bash
+dart format --output=none --set-exit-if-changed .
+flutter analyze
+flutter test
+```
 
 ---
 
